@@ -1,0 +1,4 @@
+.DS_Store
+vendor/
+semgrep.sarif
+.phpunit.result.cache
