@@ -14,12 +14,8 @@
 defined( 'ABSPATH' ) || exit;
 
 // mu-Plugin „Royals Updater“ und dieses Plugin gleichzeitig (Übergangszeit): nur eins registriert die Filter.
-if ( class_exists( 'Royals_Updater', false ) ) {
-	return;
-}
-
-// Klasse bedingt deklarieren: Auf oberster Ebene bindet OPcache sie schon beim Laden der Datei – vor dem Wächter oben –
-// und ein später geladenes altes mu-Plugin bricht dann mit „Cannot redeclare class“ ab (Review 04.12., C1).
+// Klasse bedingt deklarieren: Auf oberster Ebene bindet OPcache sie schon beim Laden der Datei und ein altes
+// mu-Plugin mit derselben Klasse bricht dann mit „Cannot redeclare class“ ab (Review 04.12., C1).
 if ( ! class_exists( 'Royals_Updater', false ) ) :
 
 final class Royals_Updater {
