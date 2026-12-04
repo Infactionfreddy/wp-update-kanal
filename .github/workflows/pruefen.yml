@@ -90,7 +90,6 @@ jobs:
   phpunit:
     name: PHPUnit
     runs-on: ubuntu-latest
-    if: hashFiles('phpunit.xml.dist') != ''   # Repos ohne Tests: Job wird übersprungen (zählt als bestanden)
     strategy:
       matrix:
         php: ['7.4', '8.4']
@@ -100,4 +99,6 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: phpunit:9.6
-      - run: phpunit --colors=never
+      - name: Tests (Repos ohne phpunit.xml.dist haben keine – Schritt entfällt)
+        if: hashFiles('phpunit.xml.dist') != ''
+        run: phpunit --colors=never
