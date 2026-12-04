@@ -14,10 +14,13 @@
 defined( 'ABSPATH' ) || exit;
 
 // mu-Plugin „Royals Updater“ und dieses Plugin gleichzeitig (Übergangszeit): nur eins registriert die Filter.
-// Prüft die Herkunft, weil PHP die Klasse dieser Datei schon beim Einlesen anlegt.
-if ( class_exists( 'Royals_Updater', false ) && ( new ReflectionClass( 'Royals_Updater' ) )->getFileName() !== __FILE__ ) {
+if ( class_exists( 'Royals_Updater', false ) ) {
 	return;
 }
+
+// Klasse bedingt deklarieren: Auf oberster Ebene bindet OPcache sie schon beim Laden der Datei – vor dem Wächter oben –
+// und ein später geladenes altes mu-Plugin bricht dann mit „Cannot redeclare class“ ab (Review 04.12., C1).
+if ( ! class_exists( 'Royals_Updater', false ) ) :
 
 final class Royals_Updater {
 
@@ -180,9 +183,11 @@ final class Royals_Updater {
 			$teile[] = $repo . ' (' . $code . ')';
 		}
 		echo '<div class="notice notice-warning"><p><strong>WP Update-Kanal:</strong> '
-			. esc_html( 'GitHub verweigert die Abfrage für ' . implode( ', ', $teile ) . '. ROYALS_UPDATER_TOKEN in wp-config.php prüfen (Leserecht auf die Repos).' )
+			. esc_html( 'GitHub verweigert die Abfrage für ' . implode( ', ', $teile ) . '. 403 heißt oft: zu viele Abfragen von diesem Server (Limit ohne Token 60 pro Stunde) – es wird später erneut versucht. Bei privaten Repos ROYALS_UPDATER_TOKEN in wp-config.php prüfen (Leserecht auf die Repos).' )
 			. '</p></div>';
 	}
 }
 
 Royals_Updater::init();
+
+endif;
