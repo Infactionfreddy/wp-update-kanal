@@ -90,6 +90,7 @@ jobs:
   phpunit:
     name: PHPUnit
     runs-on: ubuntu-latest
+    if: hashFiles('phpunit.xml.dist') != ''   # Repos ohne Tests: Job wird übersprungen (zählt als bestanden)
     strategy:
       matrix:
         php: ['7.4', '8.4']
