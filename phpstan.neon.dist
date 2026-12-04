@@ -5,5 +5,5 @@ parameters:
 	paths:
 		- .
 	excludePaths:
-		- tests
+		- tests (?)
 		- vendor (?)
