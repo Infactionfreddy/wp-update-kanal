@@ -4,8 +4,15 @@ WordPress-Plugin: Updates für eigene Plugins und Themes direkt aus GitHub-Relea
 
 ## Einrichten
 1. Plugin installieren und aktivieren.
-2. In `wp-config.php`: `define( 'ROYALS_UPDATER', true );`
-3. Nur für **private** Repos: `define( 'ROYALS_UPDATER_TOKEN', '…' );` – fein granulierter Token, nur „Contents: read“ auf die betroffenen Repos. Der Token gehört nie in ein Repo.
+2. **Einstellungen → Update-Kanal** (Multisite: Netzwerkverwaltung → Einstellungen → Update-Kanal): „eingeschaltet“ anhaken, speichern.
+3. Nur für **private** Repos: dort einen GitHub-Token eintragen – fein granuliert, nur „Contents: read“ auf genau diese Repos, mit Ablaufdatum. Er wird verschlüsselt gespeichert (Schlüssel aus den Salts dieser Installation) und nie wieder angezeigt, nur die letzten 4 Zeichen. Leer lassen = behalten, „Token entfernen“ löscht ihn. Öffentliche Repos brauchen keinen Token.
+
+Alternativ in `wp-config.php` – das hat Vorrang und sperrt das jeweilige Feld:
+```php
+define( 'ROYALS_UPDATER', true );
+define( 'ROYALS_UPDATER_TOKEN', '…' ); // nur für private Repos
+```
+Ein Token gehört nie in ein Repo. Werden die Salts in `wp-config.php` geändert, ist ein gespeicherter Token nicht mehr lesbar und muss neu eingetragen werden. Beim Löschen des Plugins wird die Einstellung samt Token entfernt.
 
 ## Plugin anbinden
 - Kopfzeile im Plugin: `Update URI: https://github.com/Infactionfreddy/<repo>`
@@ -22,4 +29,4 @@ Der Kanal sucht Tags `<ordner>-<version>` mit Zip `<ordner>.zip`. Bekommt ein Pl
 - Läuft gleichzeitig das alte mu-Plugin „Royals Updater“, bleibt dieses Plugin still (keine doppelten Updates).
 
 ## Änderungen
-- **1.1.0** (04.12.2026): eigenes Plugin „WP Update-Kanal“ (vorher mu-Plugin „Royals Updater“ 1.0.0), Schutz gegen gleichzeitiges Laden auch unter OPcache (Klasse bedingt deklariert), Tags `wp-*`, verständlicher Hinweis bei Abfrage-Limit, Releases nur von `main`.
+- **1.1.0** (04.12.2026): Einstellungsseite für Einschalten und Token (verschlüsselt, wp-config.php hat Vorrang); eigenes Plugin „WP Update-Kanal“ (vorher mu-Plugin „Royals Updater“ 1.0.0), Schutz gegen gleichzeitiges Laden auch unter OPcache (Klasse bedingt deklariert), Tags `wp-*`, verständlicher Hinweis bei Abfrage-Limit, Releases nur von `main`.

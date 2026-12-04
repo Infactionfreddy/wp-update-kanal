@@ -1,9 +1,12 @@
 <?php
 /**
  * Plugin Name: WP Update-Kanal
- * Description: Updates für eigene Plugins und Themes aus GitHub-Releases (Kopfzeile „Update URI: https://github.com/Infactionfreddy/<repo>“, Tag „theme-<version>“ bzw. „<ordner>-<version>“ mit Zip „<ordner>.zip“). Aktiv nur mit ROYALS_UPDATER = true in wp-config.php; private Repos brauchen ROYALS_UPDATER_TOKEN (nur Leserecht).
+ * Description: Updates für eigene Plugins und Themes aus GitHub-Releases (Kopfzeile „Update URI: https://github.com/Infactionfreddy/<repo>“, Tag „theme-<version>“ bzw. „<ordner>-<version>“ mit Zip „<ordner>.zip“). Einschalten und Token (nur für private Repos) unter Einstellungen → Update-Kanal oder per ROYALS_UPDATER / ROYALS_UPDATER_TOKEN in wp-config.php.
  * Version:     1.1.0
- * Author:      Potsdam Royals
+ * Author:      infactionfreddy
+ * Author URI:  https://github.com/Infactionfreddy
+ * Plugin URI:  https://github.com/Infactionfreddy/wp-update-kanal
+ * Requires at least: 6.4
  * License:     GPL-2.0-or-later
  * Requires PHP: 7.4
  * Update URI:  https://github.com/Infactionfreddy/wp-update-kanal
@@ -17,6 +20,9 @@ defined( 'ABSPATH' ) || exit;
 // Klasse bedingt deklarieren: Auf oberster Ebene bindet OPcache sie schon beim Laden der Datei und ein altes
 // mu-Plugin mit derselben Klasse bricht dann mit „Cannot redeclare class“ ab (Review 04.12., C1).
 if ( ! class_exists( 'Royals_Updater', false ) ) :
+
+define( 'WPUK_DATEI', __FILE__ );
+require_once __DIR__ . '/includes/einstellungen.php';
 
 final class Royals_Updater {
 
@@ -33,14 +39,16 @@ final class Royals_Updater {
 		add_action( 'network_admin_notices', array( __CLASS__, 'hinweis' ) );
 	}
 
+	/** Eingeschaltet über wp-config.php (ROYALS_UPDATER, hat Vorrang) oder Einstellungen → Update-Kanal. */
 	private static function an() {
-		return defined( 'ROYALS_UPDATER' ) && ROYALS_UPDATER;
+		return WP_Update_Kanal_Einstellungen::aktiv_wirksam();
 	}
 
 	private static function kopf( $accept ) {
-		$h = array( 'Accept' => $accept, 'X-GitHub-Api-Version' => '2022-11-28' );
-		if ( defined( 'ROYALS_UPDATER_TOKEN' ) && ROYALS_UPDATER_TOKEN ) {
-			$h['Authorization'] = 'Bearer ' . ROYALS_UPDATER_TOKEN;
+		$h     = array( 'Accept' => $accept, 'X-GitHub-Api-Version' => '2022-11-28' );
+		$token = WP_Update_Kanal_Einstellungen::token_wirksam();
+		if ( '' !== $token ) {
+			$h['Authorization'] = 'Bearer ' . $token;
 		}
 		return $h;
 	}
@@ -120,7 +128,7 @@ final class Royals_Updater {
 		$zu = is_wp_error( $r ) ? '' : wp_remote_retrieve_header( $r, 'location' );
 		if ( ! $zu ) {
 			$code = is_wp_error( $r ) ? $r->get_error_message() : wp_remote_retrieve_response_code( $r );
-			return new WP_Error( 'royals_updater_download', sprintf( 'Download von GitHub fehlgeschlagen (%s). ROYALS_UPDATER_TOKEN prüfen.', $code ) );
+			return new WP_Error( 'royals_updater_download', sprintf( 'Download von GitHub fehlgeschlagen (%s). Token unter Einstellungen → Update-Kanal bzw. in wp-config.php prüfen.', $code ) );
 		}
 		return download_url( $zu, 300 );
 	}
@@ -179,11 +187,12 @@ final class Royals_Updater {
 			$teile[] = $repo . ' (' . $code . ')';
 		}
 		echo '<div class="notice notice-warning"><p><strong>WP Update-Kanal:</strong> '
-			. esc_html( 'GitHub verweigert die Abfrage für ' . implode( ', ', $teile ) . '. 403 heißt oft: zu viele Abfragen von diesem Server (Limit ohne Token 60 pro Stunde) – es wird später erneut versucht. Bei privaten Repos ROYALS_UPDATER_TOKEN in wp-config.php prüfen (Leserecht auf die Repos).' )
+			. esc_html( 'GitHub verweigert die Abfrage für ' . implode( ', ', $teile ) . '. 403 heißt oft: zu viele Abfragen von diesem Server (Limit ohne Token 60 pro Stunde) – es wird später erneut versucht. Bei privaten Repos den Token unter Einstellungen → Update-Kanal bzw. in wp-config.php prüfen (Leserecht auf die Repos).' )
 			. '</p></div>';
 	}
 }
 
 Royals_Updater::init();
+WP_Update_Kanal_Einstellungen::init();
 
 endif;
