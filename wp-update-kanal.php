@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: WP Update-Kanal
- * Description: Updates für eigene Plugins und Themes aus GitHub-Releases (Kopfzeile „Update URI: https://github.com/Infactionfreddy/<repo>“, Tag „theme-<version>“ bzw. „<ordner>-<version>“ mit Zip „<ordner>.zip“). Einschalten und Token (nur für private Repos) unter Einstellungen → Plugin-Updates oder per ROYALS_UPDATER / ROYALS_UPDATER_TOKEN in wp-config.php.
+ * Description: Holt Updates für eigene Plugins und Themes aus GitHub-Releases (Einstellungen → Plugin-Updates).
  * Version:     1.2.0
  * Author:      infactionfreddy
  * Author URI:  https://github.com/Infactionfreddy
