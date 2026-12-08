@@ -111,7 +111,7 @@ final class WP_Update_Kanal_Einstellungen {
 	}
 
 	public static function menue() {
-		add_submenu_page( is_multisite() ? 'settings.php' : 'options-general.php', 'WP Update-Kanal', 'Update-Kanal', self::recht(), self::SEITE, array( __CLASS__, 'seite' ) );
+		add_submenu_page( is_multisite() ? 'settings.php' : 'options-general.php', 'Plugin-Updates', 'Plugin-Updates', self::recht(), self::SEITE, array( __CLASS__, 'seite' ) );
 	}
 
 	public static function seite() {
@@ -125,7 +125,7 @@ final class WP_Update_Kanal_Einstellungen {
 		$ende       = self::ende();
 		?>
 		<div class="wrap">
-			<h1>WP Update-Kanal</h1>
+			<h1>Plugin-Updates</h1>
 			<?php if ( 'ok' === $meldung ) : ?>
 				<div class="notice notice-success is-dismissible"><p>Gespeichert. Updates werden beim nächsten Abruf neu geprüft.</p></div>
 			<?php elseif ( 'fehler' === $meldung && $fehler ) : ?>

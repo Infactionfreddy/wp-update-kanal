@@ -7,6 +7,14 @@ final class EinstellungenTest extends TestCase {
 
 	const TOKEN = 'github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz';
 
+	public function test_kopf_einheitlich() {
+		$kopf = file_get_contents( dirname( __DIR__ ) . '/wp-update-kanal.php' );
+		$this->assertMatchesRegularExpression( '#^\s*\*\s+Author:\s+infactionfreddy\s*$#m', $kopf );
+		$this->assertMatchesRegularExpression( '#^\s*\*\s+Author URI:\s+https://github.com/Infactionfreddy\s*$#m', $kopf );
+		$this->assertMatchesRegularExpression( '#^\s*\*\s+License:\s+GPL-2.0-or-later\s*$#m', $kopf );
+		$this->assertMatchesRegularExpression( '#^\s*\*\s+Update URI:\s+https://github.com/Infactionfreddy/wp-update-kanal\s*$#m', $kopf );
+	}
+
 	protected function setUp(): void {
 		$GLOBALS['wpuk_optionen'] = array();
 		$GLOBALS['wpuk_salt']     = 'test-salt-1';

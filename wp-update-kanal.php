@@ -1,14 +1,15 @@
 <?php
 /**
  * Plugin Name: WP Update-Kanal
- * Description: Updates für eigene Plugins und Themes aus GitHub-Releases (Kopfzeile „Update URI: https://github.com/Infactionfreddy/<repo>“, Tag „theme-<version>“ bzw. „<ordner>-<version>“ mit Zip „<ordner>.zip“). Einschalten und Token (nur für private Repos) unter Einstellungen → Update-Kanal oder per ROYALS_UPDATER / ROYALS_UPDATER_TOKEN in wp-config.php.
- * Version:     1.1.0
+ * Description: Updates für eigene Plugins und Themes aus GitHub-Releases (Kopfzeile „Update URI: https://github.com/Infactionfreddy/<repo>“, Tag „theme-<version>“ bzw. „<ordner>-<version>“ mit Zip „<ordner>.zip“). Einschalten und Token (nur für private Repos) unter Einstellungen → Plugin-Updates oder per ROYALS_UPDATER / ROYALS_UPDATER_TOKEN in wp-config.php.
+ * Version:     1.2.0
  * Author:      infactionfreddy
  * Author URI:  https://github.com/Infactionfreddy
  * Plugin URI:  https://github.com/Infactionfreddy/wp-update-kanal
  * Requires at least: 6.4
  * License:     GPL-2.0-or-later
  * Requires PHP: 7.4
+ * Text Domain: wp-update-kanal
  * Update URI:  https://github.com/Infactionfreddy/wp-update-kanal
  *
  * Hervorgegangen aus dem mu-Plugin „Royals Updater“ 1.0.0 (Vereinsseite). Interne Namen (Klasse, Konstanten, Transients) bleiben gleich.
