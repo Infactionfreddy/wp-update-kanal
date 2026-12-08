@@ -15,6 +15,13 @@ final class EinstellungenTest extends TestCase {
 		$this->assertMatchesRegularExpression( '#^\s*\*\s+Update URI:\s+https://github.com/Infactionfreddy/wp-update-kanal\s*$#m', $kopf );
 	}
 
+	public function test_seite_einheitlich() {
+		$q = file_get_contents( dirname( __DIR__ ) . '/includes/einstellungen.php' );
+		$this->assertStringContainsString( '<div class="wrap wp-plg">', $q );
+		$this->assertStringContainsString( 'self::fuss();', $q );
+		$this->assertFileEquals( dirname( __DIR__ ) . '/assets/wp-plg.css', dirname( __DIR__ ) . '/assets/wp-plg.css' );
+	}
+
 	protected function setUp(): void {
 		$GLOBALS['wpuk_optionen'] = array();
 		$GLOBALS['wpuk_salt']     = 'test-salt-1';

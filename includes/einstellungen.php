@@ -16,6 +16,7 @@ final class WP_Update_Kanal_Einstellungen {
 
 	public static function init() {
 		add_action( is_multisite() ? 'network_admin_menu' : 'admin_menu', array( __CLASS__, 'menue' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'stil' ) );
 		add_action( 'admin_post_wpuk_speichern', array( __CLASS__, 'speichern_formular' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( WPUK_DATEI ), array( __CLASS__, 'link' ) );
 		add_filter( 'network_admin_plugin_action_links_' . plugin_basename( WPUK_DATEI ), array( __CLASS__, 'link' ) );
@@ -114,6 +115,18 @@ final class WP_Update_Kanal_Einstellungen {
 		add_submenu_page( is_multisite() ? 'settings.php' : 'options-general.php', 'Plugin-Updates', 'Plugin-Updates', self::recht(), self::SEITE, array( __CLASS__, 'seite' ) );
 	}
 
+	public static function stil( $hook ) {
+		if ( false !== strpos( (string) $hook, '_page_' . self::SEITE ) ) {
+			wp_enqueue_style( 'wp-plg', plugins_url( 'assets/wp-plg.css', WPUK_DATEI ), array(), (string) filemtime( plugin_dir_path( WPUK_DATEI ) . 'assets/wp-plg.css' ) );
+		}
+	}
+
+	/** Einheitlicher Fuß (Name, Version, Update-URI aus dem Plugin-Kopf). */
+	public static function fuss() {
+		$k = get_file_data( WPUK_DATEI, array( 'n' => 'Plugin Name', 'v' => 'Version', 'u' => 'Update URI' ) );
+		printf( '<p class="wp-plg-fuss">%s %s · infactionfreddy · <a href="%s" target="_blank" rel="noopener">GitHub</a></p>', esc_html( $k['n'] ), esc_html( $k['v'] ), esc_url( $k['u'] ) );
+	}
+
 	public static function seite() {
 		if ( ! current_user_can( self::recht() ) ) {
 			return;
@@ -123,9 +136,11 @@ final class WP_Update_Kanal_Einstellungen {
 		$meldung    = isset( $_GET['wpuk'] ) ? sanitize_key( wp_unslash( $_GET['wpuk'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nur Anzeige
 		$fehler     = get_transient( 'wpuk_fehler_' . get_current_user_id() );
 		$ende       = self::ende();
+		$upd        = get_site_transient( 'update_plugins' );
+		$n_upd      = ( is_object( $upd ) && ! empty( $upd->response ) ) ? count( $upd->response ) : 0;
 		?>
-		<div class="wrap">
-			<h1>Plugin-Updates</h1>
+		<div class="wrap wp-plg">
+			<h1>Plugin-Updates <?php if ( $n_upd ) : ?><span class="wp-plg-status is-warn"><?php echo esc_html( $n_upd . ( 1 === $n_upd ? ' Update' : ' Updates' ) ); ?></span><?php else : ?><span class="wp-plg-status is-ok">Aktuell</span><?php endif; ?></h1>
 			<?php if ( 'ok' === $meldung ) : ?>
 				<div class="notice notice-success is-dismissible"><p>Gespeichert. Updates werden beim nächsten Abruf neu geprüft.</p></div>
 			<?php elseif ( 'fehler' === $meldung && $fehler ) : ?>
@@ -169,6 +184,7 @@ final class WP_Update_Kanal_Einstellungen {
 				</table>
 				<?php submit_button( 'Speichern' ); ?>
 			</form>
+			<?php self::fuss(); ?>
 		</div>
 		<?php
 	}
