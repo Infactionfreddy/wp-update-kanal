@@ -183,6 +183,11 @@ final class Royals_Updater {
 		if ( ! self::an() || ! is_array( $f ) || ! $f || ! current_user_can( 'update_plugins' ) ) {
 			return;
 		}
+		// Nur dort zeigen, wo es um Updates geht (nicht auf jeder Admin-Seite).
+		$schirm = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $schirm || ! in_array( $schirm->id, array( 'plugins', 'update-core', 'settings_page_wp-update-kanal' ), true ) ) {
+			return;
+		}
 		$teile = array();
 		foreach ( $f as $repo => $code ) {
 			$teile[] = $repo . ' (' . $code . ')';
