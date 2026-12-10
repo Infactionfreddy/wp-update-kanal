@@ -118,6 +118,7 @@ final class WP_Update_Kanal_Einstellungen {
 	public static function stil( $hook ) {
 		if ( false !== strpos( (string) $hook, '_page_' . self::SEITE ) ) {
 			wp_enqueue_style( 'wp-plg', plugins_url( 'assets/wp-plg.css', WPUK_DATEI ), array(), (string) filemtime( plugin_dir_path( WPUK_DATEI ) . 'assets/wp-plg.css' ) );
+			wp_enqueue_style( 'wpuk-optik', plugins_url( 'assets/optik.css', WPUK_DATEI ), array( 'wp-plg' ), (string) filemtime( plugin_dir_path( WPUK_DATEI ) . 'assets/optik.css' ) );
 		}
 	}
 
@@ -125,6 +126,32 @@ final class WP_Update_Kanal_Einstellungen {
 	public static function fuss() {
 		$k = get_file_data( WPUK_DATEI, array( 'n' => 'Plugin Name', 'v' => 'Version', 'u' => 'Update URI' ) );
 		printf( '<p class="wp-plg-fuss">%s %s · infactionfreddy · <a href="%s" target="_blank" rel="noopener">GitHub</a></p>', esc_html( $k['n'] ), esc_html( $k['v'] ), esc_url( $k['u'] ) );
+	}
+
+	/** Überwachte Plugins (Update URI zeigt auf ein GitHub-Repo des Besitzers) mit Stand: aktuell, Update oder Fehler. */
+	private static function plugin_liste() {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$upd    = get_site_transient( 'update_plugins' );
+		$fehler = get_transient( 'royals_updater_fehler' );
+		$fehler = is_array( $fehler ) ? $fehler : array();
+		$zeilen = array();
+		foreach ( get_plugins() as $datei => $d ) {
+			if ( ! preg_match( '#^https://github\.com/[^/]+/([A-Za-z0-9._-]+)/?$#', (string) ( $d['UpdateURI'] ?? '' ), $m ) ) {
+				continue;
+			}
+			$neu = ( is_object( $upd ) && isset( $upd->response[ $datei ] ) ) ? $upd->response[ $datei ] : null;
+			if ( $neu ) {
+				$st = array( 'warn', 'Update ' . $neu->new_version );
+			} elseif ( isset( $fehler[ $m[1] ] ) ) {
+				$st = array( 'rot', 404 === (int) $fehler[ $m[1] ] ? 'Repo nicht gefunden (404)' : 'GitHub verweigert (' . (int) $fehler[ $m[1] ] . ')' );
+			} else {
+				$st = array( 'ok', 'aktuell' );
+			}
+			$zeilen[] = array( $d['Name'], $d['Version'], $m[1], $st );
+		}
+		return $zeilen;
 	}
 
 	public static function seite() {
@@ -137,7 +164,8 @@ final class WP_Update_Kanal_Einstellungen {
 		$fehler     = get_transient( 'wpuk_fehler_' . get_current_user_id() );
 		$ende       = self::ende();
 		$upd        = get_site_transient( 'update_plugins' );
-		$n_upd      = ( is_object( $upd ) && ! empty( $upd->response ) ) ? count( $upd->response ) : 0;
+		$liste      = self::plugin_liste();
+		$n_upd      = count( array_filter( $liste, function ( $z ) { return 'warn' === $z[3][0]; } ) ); // nur Plugins dieses Kanals, nicht jedes Update der Seite
 		?>
 		<div class="wrap wp-plg">
 			<h1>Plugin-Updates <?php if ( $n_upd ) : ?><span class="wp-plg-status is-warn"><?php echo esc_html( $n_upd . ( 1 === $n_upd ? ' Update' : ' Updates' ) ); ?></span><?php else : ?><span class="wp-plg-status is-ok">Aktuell</span><?php endif; ?></h1>
@@ -147,9 +175,38 @@ final class WP_Update_Kanal_Einstellungen {
 				<div class="notice notice-error"><p><?php echo esc_html( (string) $fehler ); ?></p></div>
 			<?php endif; ?>
 			<p>Holt Updates für eigene Plugins und Themes aus GitHub-Releases (Kopfzeile „Update URI“ im Plugin).</p>
+			<?php
+			$n_fehl  = count( array_filter( $liste, function ( $z ) { return 'rot' === $z[3][0]; } ) );
+			$kachel  = array(
+				array( self::aktiv_wirksam() ? 'ok' : 'warn', self::aktiv_wirksam() ? 'an' : 'aus', $an_fest ? 'Update-Kanal (festgelegt in wp-config.php)' : 'Update-Kanal' ),
+				array( $n_upd ? 'warn' : 'ok', (string) $n_upd, $n_upd ? 'Update verfügbar' : 'Updates verfügbar' ),
+				array( '', (string) count( $liste ), 'überwachte Plugins' ),
+				array( $n_fehl ? 'warn' : 'ok', (string) $n_fehl, 'Repo nicht erreichbar' ),
+			);
+			echo '<div class="wpuk-kacheln">';
+			foreach ( $kachel as $k ) {
+				printf( '<div class="wpuk-kachel %s"><b>%s</b><span>%s</span></div>', esc_attr( $k[0] ), esc_html( $k[1] ), esc_html( $k[2] ) );
+			}
+			echo '</div>';
+			if ( $liste ) :
+				?>
+			<div class="wpuk-karte">
+				<h2>Überwachte Plugins</h2>
+				<table class="widefat striped">
+					<thead><tr><th>Plugin</th><th>Installiert</th><th>GitHub-Repo</th><th>Status</th></tr></thead>
+					<tbody>
+					<?php foreach ( $liste as $z ) : ?>
+						<tr><td><?php echo esc_html( $z[0] ); ?></td><td><?php echo esc_html( $z[1] ); ?></td><td><?php echo esc_html( $z[2] ); ?></td><td><span class="wpuk-tag <?php echo esc_attr( $z[3][0] ); ?>"><?php echo esc_html( $z[3][1] ); ?></span></td></tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+			</div>
+			<?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="wpuk_speichern">
 				<?php wp_nonce_field( 'wpuk_speichern' ); ?>
+				<div class="wpuk-karte">
+				<h2>Einstellungen</h2>
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row">Update-Kanal</th>
@@ -183,6 +240,7 @@ final class WP_Update_Kanal_Einstellungen {
 					</tr>
 				</table>
 				<?php submit_button( 'Speichern' ); ?>
+				</div>
 			</form>
 			<?php self::fuss(); ?>
 		</div>

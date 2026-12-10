@@ -1,0 +1,13 @@
+/* WP Update-Kanal: Kacheln und Karten (Entwurf #263). Gehört zu diesem Plugin. */
+.wpuk-kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 20px;max-width:1080px}
+.wpuk-kachel{position:relative;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:14px 16px}
+.wpuk-kachel::before{content:"";position:absolute;left:16px;top:12px;width:8px;height:8px;border-radius:50%;background:#dcdcde}
+.wpuk-kachel.ok::before{background:#00a32a}.wpuk-kachel.warn::before{background:#dba617}
+.wpuk-kachel b{display:block;margin-top:14px;font-size:26px;line-height:1.1}.wpuk-kachel.warn b{color:#b26200}
+.wpuk-kachel span{color:#646970;font-size:13px}
+.wpuk-karte{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:18px 20px;margin:0 0 16px;max-width:1080px}
+.wpuk-karte>h2{margin:0 0 8px;font-size:16px;padding:0}
+.wpuk-karte .form-table{margin-top:0}.wpuk-karte .form-table th{padding-left:0}
+.wpuk-tag{display:inline-block;font-size:12px;font-weight:600;border:1px solid;border-radius:16px;padding:1px 10px}
+.wpuk-tag.ok{color:#007017;border-color:#00a32a;background:#edfaef}.wpuk-tag.warn{color:#8a5a00;border-color:#dba617;background:#fcf9e8}.wpuk-tag.rot{color:#b32d2e;border-color:#d63638;background:#fcf0f1}
+@media (max-width:782px){.wpuk-kacheln{grid-template-columns:1fr 1fr}.wpuk-karte{padding:14px}}
