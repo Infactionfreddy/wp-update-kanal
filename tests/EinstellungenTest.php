@@ -66,9 +66,40 @@ final class EinstellungenTest extends TestCase {
 		$this->assertSame( '', WP_Update_Kanal_Einstellungen::token(), 'nach Salt-Wechsel nicht entschlüsselbar – leer statt Müll' );
 	}
 
-	public function test_ende_fuer_anzeige() {
-		WP_Update_Kanal_Einstellungen::speichern( array( 'an' => '1', 'token' => self::TOKEN ) );
-		$this->assertSame( 'wxyz', WP_Update_Kanal_Einstellungen::ende() );
+	public function test_token_ablauf_status_und_antwortauswertung() {
+		$jetzt = strtotime( '2027-01-01 00:00:00 UTC' );
+		$this->assertSame( 10, WP_Update_Kanal_Einstellungen::days_left( '2027-01-11 00:00:00 UTC', $jetzt ) );
+		$this->assertSame( 'bald', WP_Update_Kanal_Einstellungen::ablauf_status( '2027-01-11 00:00:00 UTC', $jetzt ) );
+		$this->assertSame( 'ok', WP_Update_Kanal_Einstellungen::ablauf_status( '2027-02-01 00:00:00 UTC', $jetzt ) );
+		$this->assertSame( 'abgelaufen', WP_Update_Kanal_Einstellungen::ablauf_status( '2026-12-31 00:00:00 UTC', $jetzt ) );
+		$this->assertSame( 'unbekannt', WP_Update_Kanal_Einstellungen::ablauf_status( 'kaputt', $jetzt ) );
+		$this->assertSame( 'kein_zugriff', WP_Update_Kanal_Einstellungen::token_antwort( 404 )['status'] );
+		$this->assertSame( 'Token gültig – 4999 von 5000 Abfragen übrig', WP_Update_Kanal_Einstellungen::token_antwort( 200, array( 'X-RateLimit-Remaining' => '4999', 'X-RateLimit-Limit' => '5000' ) )['text'] );
+		$this->assertSame( 'ok', WP_Update_Kanal_Einstellungen::token_antwort( 200, array( 'github-authentication-token-expiration' => '2027-03-01 10:00:00 UTC' ) )['status'] );
+		$this->assertSame( '2027-03-01', WP_Update_Kanal_Einstellungen::token_antwort( 200, array( 'github-authentication-token-expiration' => '2027-03-01 10:00:00 UTC' ) )['ablauf'] );
+		$this->assertSame( '', WP_Update_Kanal_Einstellungen::token_antwort( 503, array( 'github-authentication-token-expiration' => '2027-03-01 10:00:00 UTC' ) )['ablauf'] );
+	}
+
+	public function test_token_ablauf_wird_nur_bei_http_200_geaendert() {
+		update_site_option( 'wpuk_token_ablauf', '2029-01-01' );
+		$this->assertFalse( WP_Update_Kanal_Einstellungen::token_ablauf_speichern( 503, '2030-01-01' ) );
+		$this->assertSame( '2029-01-01', get_site_option( 'wpuk_token_ablauf' ) );
+		$this->assertTrue( WP_Update_Kanal_Einstellungen::token_ablauf_speichern( 200, '' ) );
+		$this->assertFalse( get_site_option( 'wpuk_token_ablauf', false ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_pruefsumme_pflicht_kann_nicht_abgeschaltet_werden() {
+		define( 'WPUK_PRUEFSUMME_PFLICHT', true );
+		update_site_option( WP_Update_Kanal_Einstellungen::OPT, array( 'pruefsumme' => false ) );
+		$this->assertTrue( WP_Update_Kanal_Einstellungen::pruefsumme_erforderlich() );
+		$this->assertTrue( WP_Update_Kanal_Einstellungen::pruefsumme_wert( false ) );
+		$source = file_get_contents( dirname( __DIR__ ) . '/includes/einstellungen.php' );
+		$this->assertStringContainsString( 'Die Prüfsumme ist durch <code>WPUK_PRUEFSUMME_PFLICHT</code>', $source );
+		$this->assertStringContainsString( 'disabled( defined( \'WPUK_PRUEFSUMME_PFLICHT\' ) && WPUK_PRUEFSUMME_PFLICHT )', $source );
 	}
 
 	public function test_ohne_konstanten_gilt_gespeichert() {

@@ -5,7 +5,7 @@ WordPress-Plugin: Updates für eigene Plugins und Themes direkt aus GitHub-Relea
 ## Einrichten
 1. Plugin installieren und aktivieren.
 2. **Einstellungen → Update-Kanal** (Multisite: Netzwerkverwaltung → Einstellungen → Update-Kanal): „eingeschaltet“ anhaken, speichern.
-3. Nur für **private** Repos: dort einen GitHub-Token eintragen – fein granuliert, nur „Contents: read“ auf genau diese Repos, mit Ablaufdatum. Er wird verschlüsselt gespeichert (Schlüssel aus den Salts dieser Installation) und nie wieder angezeigt, nur die letzten 4 Zeichen. Leer lassen = behalten, „Token entfernen“ löscht ihn. Öffentliche Repos brauchen keinen Token.
+3. Nur für **private** Repos: dort einen GitHub-Token eintragen – fein granuliert, nur „Contents: read“ auf genau diese Repos, mit Ablaufdatum. Er wird verschlüsselt gespeichert (Schlüssel aus den Salts dieser Installation) und nie wieder angezeigt. Leer lassen = behalten, „Token entfernen“ löscht ihn. Öffentliche Repos brauchen keinen Token.
 
 Alternativ in `wp-config.php` – das hat Vorrang und sperrt das jeweilige Feld:
 ```php
@@ -16,7 +16,7 @@ Ein Token gehört nie in ein Repo. Werden die Salts in `wp-config.php` geändert
 
 ## Plugin anbinden
 - Kopfzeile im Plugin: `Update URI: https://github.com/Infactionfreddy/<repo>`
-- Release: Tag `<ordner>-<version>` (z. B. `wp-cve-check-2.2.1`). Der Workflow `release.yml` baut `<ordner>.zip` und legt das Release an. Die Version im Kopf muss zum Tag passen.
+- Release: Tag `<ordner>-<version>` (z. B. `wp-cve-check-2.2.1`). Der Workflow `release.yml` baut `<ordner>.zip` und `<ordner>.zip.sha256` (SHA-256, 64 Hex-Zeichen, optional mit Dateiname) und legt beide ins Release. Die Version im Kopf muss zum Tag passen.
 - Themes: Tag `theme-<version>`.
 
 ## Plugin umbenennen
@@ -27,6 +27,9 @@ Der Kanal sucht Tags `<ordner>-<version>` mit Zip `<ordner>.zip`. Bekommt ein Pl
 - Entwürfe und Vorabversionen werden ignoriert.
 - Installiert nie in eine Git-Arbeitskopie.
 - Läuft gleichzeitig das alte mu-Plugin „Royals Updater“, bleibt dieses Plugin still (keine doppelten Updates).
+- Vor der Installation werden Release-Prüfsumme und ZIP-Inhalt geprüft. Auf der Statusseite gibt es eine Update-Freigabe mit Backup-Bestätigung, private Plugin-Sicherungen für ein Zurückrollen, Token-/Repo-Prüfung, Ablaufwarnung und ein Protokoll der letzten 20 Aktionen. „Jetzt prüfen“ leert den Release-Zwischenspeicher.
+- Die SHA-256-Prüfung schützt vor Übertragungsfehlern und vor dem Austausch des ZIPs ohne passende Prüfsummendatei. Sie schützt nicht vor einer Manipulation des gesamten Releases, bei der ZIP und Prüfsumme gemeinsam ersetzt werden. Die Prüfung lässt sich in den Einstellungen abschalten; mit `define( 'WPUK_PRUEFSUMME_PFLICHT', true );` in `wp-config.php` bleibt sie verbindlich eingeschaltet.
 
 ## Änderungen
+- **1.3.0** (10.12.2026): SHA-256-Prüfung der Release-ZIPs (standardmäßig verpflichtend), ZIP-Inhalts- und Versionsprüfung, Vorversions-Sicherungen mit Zurückrollen, Token-/Repo-Prüfung und Ablaufwarnung, Backup-Bestätigung, Aktionsprotokoll sowie manuelle Cache-Aktualisierung.
 - **1.1.0** (04.12.2026): Einstellungsseite für Einschalten und Token (verschlüsselt, wp-config.php hat Vorrang); eigenes Plugin „WP Update-Kanal“ (vorher mu-Plugin „Royals Updater“ 1.0.0), Schutz gegen gleichzeitiges Laden auch unter OPcache (Klasse bedingt deklariert), Tags `wp-*`, verständlicher Hinweis bei Abfrage-Limit, Releases nur von `main`.
