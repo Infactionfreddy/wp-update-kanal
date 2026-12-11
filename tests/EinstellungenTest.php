@@ -98,8 +98,9 @@ final class EinstellungenTest extends TestCase {
 		$this->assertTrue( WP_Update_Kanal_Einstellungen::pruefsumme_erforderlich() );
 		$this->assertTrue( WP_Update_Kanal_Einstellungen::pruefsumme_wert( false ) );
 		$source = file_get_contents( dirname( __DIR__ ) . '/includes/einstellungen.php' );
-		$this->assertStringContainsString( 'Die Prüfsumme ist durch <code>WPUK_PRUEFSUMME_PFLICHT</code>', $source );
+		$this->assertStringContainsString( 'Durch <code>WPUK_PRUEFSUMME_PFLICHT</code> in wp-config.php verbindlich eingeschaltet.', $source );
 		$this->assertStringContainsString( 'disabled( defined( \'WPUK_PRUEFSUMME_PFLICHT\' ) && WPUK_PRUEFSUMME_PFLICHT )', $source );
+		$this->assertStringContainsString( "\$o['pruefsumme'] = self::pruefsumme_wert( \$in['pruefsumme'] );", $source );
 	}
 
 	public function test_ohne_konstanten_gilt_gespeichert() {

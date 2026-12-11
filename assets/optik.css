@@ -11,3 +11,15 @@
 .wpuk-tag{display:inline-block;font-size:12px;font-weight:600;border:1px solid;border-radius:16px;padding:1px 10px}
 .wpuk-tag.ok{color:#007017;border-color:#00a32a;background:#edfaef}.wpuk-tag.warn{color:#8a5a00;border-color:#dba617;background:#fcf9e8}.wpuk-tag.rot{color:#b32d2e;border-color:#d63638;background:#fcf0f1}
 @media (max-width:782px){.wpuk-kacheln{grid-template-columns:1fr 1fr}.wpuk-karte{padding:14px}}
+.wpuk-karte #wpuk-token{width:100%;max-width:100%;box-sizing:border-box}
+@media (max-width:600px){
+	.wpuk-plugin-tabelle,.wpuk-plugin-tabelle thead,.wpuk-plugin-tabelle tbody,.wpuk-plugin-tabelle tr,.wpuk-plugin-tabelle th,.wpuk-plugin-tabelle td{display:block;width:auto}
+	.wpuk-plugin-tabelle{overflow:visible!important;border:0;box-shadow:none}
+	.wpuk-plugin-tabelle thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+	.wpuk-plugin-tabelle tbody tr{margin:0 0 12px;padding:12px;border:1px solid #dcdcde;border-radius:8px;background:#fff}
+	.wpuk-plugin-tabelle tbody td{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:6px 0;border:0;white-space:normal;overflow-wrap:anywhere}
+	.wpuk-plugin-tabelle tbody td:first-child{font-weight:600;font-size:15px}
+	.wpuk-plugin-tabelle tbody td[data-label="Status"]{align-items:center}
+	.wpuk-plugin-tabelle tbody td[data-label="Aktionen"]{display:block;border-top:1px solid #dcdcde;margin-top:6px;padding-top:10px}
+	.wpuk-plugin-tabelle tbody td[data-label="Aktionen"] form{margin:0 0 8px}
+}

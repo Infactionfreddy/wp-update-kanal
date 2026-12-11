@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Update-Kanal
  * Description: Holt Updates für eigene Plugins und Themes aus GitHub-Releases (Einstellungen → Plugin-Updates).
- * Version:     1.3.0
+ * Version:     1.3.1
  * Author:      infactionfreddy
  * Author URI:  https://github.com/Infactionfreddy
  * Plugin URI:  https://github.com/Infactionfreddy/wp-update-kanal

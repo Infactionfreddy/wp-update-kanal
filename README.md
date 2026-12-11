@@ -31,5 +31,6 @@ Der Kanal sucht Tags `<ordner>-<version>` mit Zip `<ordner>.zip`. Bekommt ein Pl
 - Die SHA-256-Prüfung schützt vor Übertragungsfehlern und vor dem Austausch des ZIPs ohne passende Prüfsummendatei. Sie schützt nicht vor einer Manipulation des gesamten Releases, bei der ZIP und Prüfsumme gemeinsam ersetzt werden. Die Prüfung lässt sich in den Einstellungen abschalten; mit `define( 'WPUK_PRUEFSUMME_PFLICHT', true );` in `wp-config.php` bleibt sie verbindlich eingeschaltet.
 
 ## Änderungen
+- **1.3.1** (11.12.2026): Einstellungsseite mobil als Plugin-Karten, Prüfsummenoption in Einstellungen integriert.
 - **1.3.0** (10.12.2026): SHA-256-Prüfung der Release-ZIPs (standardmäßig verpflichtend), ZIP-Inhalts- und Versionsprüfung, Vorversions-Sicherungen mit Zurückrollen, Token-/Repo-Prüfung und Ablaufwarnung, Backup-Bestätigung, Aktionsprotokoll sowie manuelle Cache-Aktualisierung.
 - **1.1.0** (04.12.2026): Einstellungsseite für Einschalten und Token (verschlüsselt, wp-config.php hat Vorrang); eigenes Plugin „WP Update-Kanal“ (vorher mu-Plugin „Royals Updater“ 1.0.0), Schutz gegen gleichzeitiges Laden auch unter OPcache (Klasse bedingt deklariert), Tags `wp-*`, verständlicher Hinweis bei Abfrage-Limit, Releases nur von `main`.

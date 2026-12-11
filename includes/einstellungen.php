@@ -18,7 +18,6 @@ final class WP_Update_Kanal_Einstellungen {
 		add_action( is_multisite() ? 'network_admin_menu' : 'admin_menu', array( __CLASS__, 'menue' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'stil' ) );
 		add_action( 'admin_post_wpuk_speichern', array( __CLASS__, 'speichern_formular' ) );
-		add_action( 'admin_post_wpuk_pruefsumme', array( __CLASS__, 'pruefsumme_formular' ) );
 		add_action( 'admin_post_wpuk_jetzt_pruefen', array( __CLASS__, 'jetzt_pruefen' ) );
 		add_action( 'admin_post_wpuk_token_pruefen', array( __CLASS__, 'token_pruefen' ) );
 		add_action( 'admin_post_wpuk_rollback', array( __CLASS__, 'rollback' ) );
@@ -205,7 +204,8 @@ final class WP_Update_Kanal_Einstellungen {
 			} else {
 				$st = array( 'ok', 'aktuell' );
 			}
-			$zeilen[] = array( $d['Name'], $d['Version'], $m[1], $st, $datei, $neu ? (string) self::update_wert( $neu, 'new_version' ) : '' );
+			$aktionen = ( $neu && current_user_can( 'update_plugins' ) ) || ( current_user_can( 'update_plugins' ) && self::sicherungen( dirname( $datei ) ) );
+			$zeilen[] = array( $d['Name'], $d['Version'], $m[1], $st, $datei, $neu ? (string) self::update_wert( $neu, 'new_version' ) : '', (bool) $aktionen );
 		}
 		return $zeilen;
 	}
@@ -263,14 +263,15 @@ final class WP_Update_Kanal_Einstellungen {
 				?>
 			<div class="wpuk-karte">
 				<h2>Überwachte Plugins</h2>
-				<table class="widefat striped">
-					<thead><tr><th>Plugin</th><th>Installiert</th><th>GitHub-Repo</th><th>Status</th><th>Aktionen</th></tr></thead>
+				<?php $hat_aktionen = (bool) array_filter( $liste, function ( $z ) { return ! empty( $z[6] ); } ); ?>
+				<table class="widefat striped wpuk-plugin-tabelle">
+					<thead><tr><th>Plugin</th><th>Installiert</th><th>GitHub-Repo</th><th>Status</th><?php if ( $hat_aktionen ) : ?><th>Aktionen</th><?php endif; ?></tr></thead>
 					<tbody>
 					<?php foreach ( $liste as $z ) : ?>
-						<tr><td><?php echo esc_html( $z[0] ); ?></td><td><?php echo esc_html( $z[1] ); ?></td><td><?php echo esc_html( $z[2] ); ?></td><td><span class="wpuk-tag <?php echo esc_attr( $z[3][0] ); ?>"><?php echo esc_html( $z[3][1] ); ?></span></td><td>
+						<tr><td data-label="Plugin"><?php echo esc_html( $z[0] ); ?></td><td data-label="Installiert"><?php echo esc_html( $z[1] ); ?></td><td data-label="GitHub-Repo"><?php echo esc_html( $z[2] ); ?></td><td data-label="Status"><span class="wpuk-tag <?php echo esc_attr( $z[3][0] ); ?>"><?php echo esc_html( $z[3][1] ); ?></span></td><?php if ( $hat_aktionen ) : ?><td data-label="Aktionen">
 							<?php if ( $z[5] && current_user_can( 'update_plugins' ) ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Update jetzt einspielen?');"><input type="hidden" name="action" value="wpuk_update"><input type="hidden" name="plugin" value="<?php echo esc_attr( $z[4] ); ?>"><?php wp_nonce_field( 'wpuk_update_' . $z[4] ); ?><p><strong>Update einspielen</strong></p><label><input type="checkbox" name="backup_bestaetigt" value="1" required onchange="this.form.querySelector('button').disabled=!this.checked"> Ich habe ein Backup (Dateien + Datenbank)</label><br><button class="button button-primary" disabled>Update auf <?php echo esc_html( $z[5] ); ?></button></form><?php endif; ?>
 							<?php if ( self::sicherungen( dirname( $z[4] ) ) && current_user_can( 'update_plugins' ) ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Auf die gesicherte Vorversion zurückrollen?');"><input type="hidden" name="action" value="wpuk_rollback"><input type="hidden" name="plugin" value="<?php echo esc_attr( $z[4] ); ?>"><?php wp_nonce_field( 'wpuk_rollback_' . $z[4] ); ?><button class="button">Auf Vorversion zurück</button></form><?php endif; ?>
-						</td></tr>
+						</td><?php endif; ?></tr>
 					<?php endforeach; ?>
 					</tbody>
 				</table>
@@ -278,14 +279,11 @@ final class WP_Update_Kanal_Einstellungen {
 			<?php endif; ?>
 			<div class="wpuk-karte"><h2>Prüfung und Zugriff</h2>
 				<p>Letzte Prüfung: <?php echo $pruefzeit ? esc_html( $pruefzeit ) : 'noch nicht erfolgt'; ?></p>
-				<?php if ( ! self::pruefsumme_erforderlich() || get_site_option( 'wpuk_ungeprueft', false ) ) : ?><p><span class="wpuk-tag warn">ungeprüft</span> Die Prüfsumme ist ausgeschaltet oder das letzte Paket wurde nicht geprüft.</p><?php endif; ?>
 				<?php if ( $ablauf ) : ?><p><span class="wpuk-tag <?php echo esc_attr( null === $tage ? 'warn' : ( $tage < 0 ? 'rot' : ( $tage <= 14 ? 'warn' : 'ok' ) ) ); ?>">Token</span> Token läuft ab am <?php echo esc_html( $ablauf ); ?><?php if ( null !== $tage ) echo esc_html( ' (in ' . $tage . ' Tagen)' ); ?>.</p><?php else : ?><p>Ablaufdatum unbekannt (klassischer Token oder GitHub liefert es nicht).</p><?php endif; ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block"><input type="hidden" name="action" value="wpuk_token_pruefen"><?php wp_nonce_field( 'wpuk_token_pruefen' ); ?><button class="button">Token prüfen</button></form>
 				<?php if ( ! empty( $token_status['repos'] ) ) : ?><table class="widefat striped"><thead><tr><th>Repo</th><th>Zugriff</th></tr></thead><tbody><?php foreach ( $token_status['repos'] as $repo => $status ) : ?><tr><td><?php echo esc_html( $repo ); ?></td><td><span class="wpuk-tag <?php echo 'ok' === ( $status['status'] ?? '' ) ? 'ok' : 'rot'; ?>"><?php echo esc_html( $status['text'] ?? 'Prüfung fehlgeschlagen' ); ?></span></td></tr><?php endforeach; ?></tbody></table><?php endif; ?>
 				<?php if ( isset( $token_status['rate'] ) ) : ?><p>GitHub API: <span class="wpuk-tag <?php echo 'ok' === ( $token_status['rate_status'] ?? '' ) ? 'ok' : 'rot'; ?>"><?php echo esc_html( $token_status['rate'] ); ?></span></p><?php endif; ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block"><input type="hidden" name="action" value="wpuk_jetzt_pruefen"><?php wp_nonce_field( 'wpuk_jetzt_pruefen' ); ?><button class="button">Jetzt prüfen</button></form>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block"><input type="hidden" name="action" value="wpuk_pruefsumme"><?php wp_nonce_field( 'wpuk_pruefsumme' ); ?><label><input type="checkbox" name="pruefsumme" value="1" <?php checked( self::pruefsumme_erforderlich() ); ?> <?php disabled( defined( 'WPUK_PRUEFSUMME_PFLICHT' ) && WPUK_PRUEFSUMME_PFLICHT ); ?>> Prüfsumme verlangen</label> <button class="button" <?php disabled( defined( 'WPUK_PRUEFSUMME_PFLICHT' ) && WPUK_PRUEFSUMME_PFLICHT ); ?>>Speichern</button></form>
-				<?php if ( defined( 'WPUK_PRUEFSUMME_PFLICHT' ) && WPUK_PRUEFSUMME_PFLICHT ) : ?><p>Die Prüfsumme ist durch <code>WPUK_PRUEFSUMME_PFLICHT</code> in wp-config.php verbindlich eingeschaltet.</p><?php endif; ?>
 			</div>
 			<div class="wpuk-karte"><h2>Letzte Aktionen</h2><?php if ( $log ) : ?><table class="widefat striped"><thead><tr><th>Zeit (UTC)</th><th>Plugin</th><th>Version</th><th>Aktion</th><th>Ergebnis</th></tr></thead><tbody><?php foreach ( array_slice( $log, 0, 20 ) as $eintrag ) : ?><tr><td><?php echo esc_html( $eintrag['time'] ?? '' ); ?></td><td><?php echo esc_html( $eintrag['slug'] ?? '' ); ?></td><td><?php echo esc_html( ( $eintrag['old'] ?? '' ) . ' → ' . ( $eintrag['new'] ?? '' ) ); ?></td><td><?php echo esc_html( $eintrag['action'] ?? '' ); ?></td><td><span class="wpuk-tag <?php echo 'ok' === ( $eintrag['result'] ?? '' ) ? 'ok' : 'rot'; ?>"><?php echo esc_html( ( $eintrag['result'] ?? '' ) . ( ! empty( $eintrag['reason'] ) ? ': ' . $eintrag['reason'] : '' ) ); ?></span></td></tr><?php endforeach; ?></tbody></table><?php else : ?><p>Noch keine Aktionen protokolliert.</p><?php endif; ?></div>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -324,6 +322,11 @@ final class WP_Update_Kanal_Einstellungen {
 							<?php endif; ?>
 						</td>
 					</tr>
+					<tr>
+						<th scope="row">Prüfsumme</th>
+						<td><label><input type="checkbox" name="pruefsumme" value="1" <?php checked( self::pruefsumme_erforderlich() ); ?> <?php disabled( defined( 'WPUK_PRUEFSUMME_PFLICHT' ) && WPUK_PRUEFSUMME_PFLICHT ); ?>> Prüfsumme verlangen</label>
+						<?php if ( defined( 'WPUK_PRUEFSUMME_PFLICHT' ) && WPUK_PRUEFSUMME_PFLICHT ) : ?><p class="description">Durch <code>WPUK_PRUEFSUMME_PFLICHT</code> in wp-config.php verbindlich eingeschaltet.</p><?php endif; ?></td>
+					</tr>
 				</table>
 				<?php submit_button( 'Speichern' ); ?>
 				</div>
@@ -342,6 +345,7 @@ final class WP_Update_Kanal_Einstellungen {
 			'an'        => ! empty( $_POST['an'] ),
 			'token'     => isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '',
 			'token_weg' => ! empty( $_POST['token_weg'] ),
+			'pruefsumme' => ! empty( $_POST['pruefsumme'] ),
 		);
 		if ( defined( 'ROYALS_UPDATER' ) ) {
 			$in['an'] = self::aktiv(); // gesperrtes Feld: gespeicherten Wert nicht überschreiben
@@ -352,6 +356,9 @@ final class WP_Update_Kanal_Einstellungen {
 		}
 		$r = self::speichern( $in );
 		if ( true === $r ) {
+			$o = self::opt();
+			$o['pruefsumme'] = self::pruefsumme_wert( $in['pruefsumme'] );
+			update_site_option( self::OPT, $o );
 			global $wpdb;
 			// Zwischengespeicherte Release-Listen und Fehler verwerfen, damit der neue Stand sofort gilt.
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_royals_updater_' ) . '%', $wpdb->esc_like( '_transient_timeout_royals_updater_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -367,16 +374,6 @@ final class WP_Update_Kanal_Einstellungen {
 
 	private static function aktionsrecht( $cap = 'manage_options' ) {
 		if ( ! current_user_can( $cap ) ) wp_die( 'Keine Berechtigung.', '', array( 'response' => 403 ) );
-	}
-
-	public static function pruefsumme_formular() {
-		self::aktionsrecht( self::recht() );
-		check_admin_referer( 'wpuk_pruefsumme' );
-		$o = self::opt();
-		$o['pruefsumme'] = self::pruefsumme_wert( ! empty( $_POST['pruefsumme'] ) );
-		update_site_option( self::OPT, $o );
-		wp_safe_redirect( self::url() );
-		exit;
 	}
 
 	public static function update_formular() {
