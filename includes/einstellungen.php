@@ -387,7 +387,7 @@ final class WP_Update_Kanal_Einstellungen {
 		$plugins = get_plugins();
 		if ( empty( $plugins[ $plugin ]['UpdateURI'] ) || ! preg_match( '#^https://github\.com/Infactionfreddy/[A-Za-z0-9._-]+/?$#', $plugins[ $plugin ]['UpdateURI'] ) ) wp_die( 'Update abgebrochen: Plugin gehört nicht zu diesem Update-Kanal.', '', array( 'response' => 403 ) );
 		// Nicht wp_nonce_url(): das maskiert für HTML (&amp;), die Weiterleitung braucht die rohe Adresse.
-		$url = self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( $plugin ) . '&_wpnonce=' . wp_create_nonce( 'upgrade-plugin_' . $plugin ) );
+		$url = add_query_arg( array( 'action' => 'upgrade-plugin', 'plugin' => rawurlencode( $plugin ), '_wpnonce' => wp_create_nonce( 'upgrade-plugin_' . $plugin ) ), self_admin_url( 'update.php' ) );
 		wp_safe_redirect( $url );
 		exit;
 	}
@@ -440,7 +440,7 @@ final class WP_Update_Kanal_Einstellungen {
 		if ( ! function_exists( 'get_plugins' ) ) require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$installed = get_plugins();
 		if ( empty( $installed[ $plugin ]['UpdateURI'] ) || ! preg_match( '#^https://github\.com/Infactionfreddy/[A-Za-z0-9._-]+/?$#', $installed[ $plugin ]['UpdateURI'] ) ) wp_die( 'Zurückrollen ist nur für Plugins dieses Update-Kanals verfügbar.', '', array( 'response' => 403 ) );
-		$slug = dirname( $plugin );
+		$slug = basename( dirname( $plugin ) );
 		$alte_version = (string) ( $installed[ $plugin ]['Version'] ?? '' );
 		$files = self::sicherungen( $slug );
 		$zip = $files[0] ?? '';
@@ -458,7 +458,7 @@ final class WP_Update_Kanal_Einstellungen {
 			Royals_Updater::protokoll( array( 'slug' => $slug, 'result' => 'Fehler', 'reason' => 'Entpacken fehlgeschlagen', 'action' => 'rollback' ) );
 			wp_die( 'Zurückrollen abgebrochen: Sicherung konnte nicht sicher entpackt werden.', '', array( 'response' => 500 ) );
 		}
-		$restored_main = $stage . '/' . $plugin;
+		$restored_main = $stage . '/' . $slug . '/' . basename( $plugin );
 		$header = is_file( $restored_main ) ? get_file_data( $restored_main, array( 'name' => 'Plugin Name', 'version' => 'Version' ) ) : array();
 		$neue_version = (string) ( $header['version'] ?? '' );
 		if ( empty( $header['name'] ) || '' === $neue_version ) {

@@ -42,3 +42,4 @@ function self_admin_url( $pfad ) { return 'https://example.test/wp-admin/' . $pf
 function wp_create_nonce( $aktion ) { return 'n-' . $aktion; }
 function wp_nonce_url( $url, $aktion ) { return htmlspecialchars( $url . '&_wpnonce=' . rawurlencode( wp_create_nonce( $aktion ) ) ); }
 function wp_safe_redirect( $url ) { throw new RuntimeException( $url ); }
+function add_query_arg( $args, $url ) { $p = array(); foreach ( $args as $k => $v ) { $p[] = "$k=$v"; } return $url . '?' . implode( '&', $p ); }

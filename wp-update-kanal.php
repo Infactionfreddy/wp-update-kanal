@@ -357,7 +357,9 @@ final class Royals_Updater {
 		$uploads = wp_upload_dir();
 		if ( empty( $uploads['basedir'] ) || ! empty( $uploads['error'] ) ) return new WP_Error( 'wpuk_backup', 'Update abgebrochen: Sicherungsordner ist nicht verfügbar.' );
 		$dir = trailingslashit( $uploads['basedir'] ) . 'wp-update-kanal-sicherung';
-		if ( is_link( $dir ) || ! wp_mkdir_p( $dir ) || is_link( $dir ) || ! is_dir( $dir ) ) return new WP_Error( 'wpuk_backup', 'Update abgebrochen: Sicherung konnte nicht erstellt werden.' );
+		if ( ! is_link( $dir ) ) wp_mkdir_p( $dir );
+		clearstatcache( true, $dir ); // nach dem Anlegen erneut auf Verknüpfung prüfen
+		if ( is_link( $dir ) || ! is_dir( $dir ) ) return new WP_Error( 'wpuk_backup', 'Update abgebrochen: Sicherung konnte nicht erstellt werden.' );
 		if ( is_link( $dir . '/index.php' ) || is_link( $dir . '/.htaccess' ) || false === file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" ) || false === file_put_contents( $dir . '/.htaccess', self::sicherung_htaccess() ) ) return new WP_Error( 'wpuk_backup', 'Update abgebrochen: Sicherung konnte nicht erstellt werden.' );
 		$name = sanitize_file_name( $slug . '-' . ( $uri['v'] ?? '0.0.0' ) . '-' . gmdate( 'Ymd-His' ) . '-' . wp_generate_password( 24, false, false ) . '.zip' );
 		$path = $dir . '/' . $name;
