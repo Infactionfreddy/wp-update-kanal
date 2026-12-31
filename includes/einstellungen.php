@@ -386,7 +386,8 @@ final class WP_Update_Kanal_Einstellungen {
 		if ( ! function_exists( 'get_plugins' ) ) require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$plugins = get_plugins();
 		if ( empty( $plugins[ $plugin ]['UpdateURI'] ) || ! preg_match( '#^https://github\.com/Infactionfreddy/[A-Za-z0-9._-]+/?$#', $plugins[ $plugin ]['UpdateURI'] ) ) wp_die( 'Update abgebrochen: Plugin gehört nicht zu diesem Update-Kanal.', '', array( 'response' => 403 ) );
-		$url = wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( $plugin ) ), 'upgrade-plugin_' . $plugin );
+		// Nicht wp_nonce_url(): das maskiert für HTML (&amp;), die Weiterleitung braucht die rohe Adresse.
+		$url = self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( $plugin ) . '&_wpnonce=' . wp_create_nonce( 'upgrade-plugin_' . $plugin ) );
 		wp_safe_redirect( $url );
 		exit;
 	}

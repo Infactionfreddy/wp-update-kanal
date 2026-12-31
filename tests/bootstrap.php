@@ -32,3 +32,13 @@ function delete_site_option( $k ) { unset( $GLOBALS['wpuk_optionen'][ $k ] ); re
 function wp_salt( $schema = 'auth' ) { return $GLOBALS['wpuk_salt'] . '|' . $schema; }
 function is_multisite() { return false; }
 function plugin_basename( $f ) { return basename( dirname( $f ) ) . '/' . basename( $f ); }
+
+// Weiterleitung nach „Update auf …“ (WeiterleitungTest). wp_nonce_url maskiert wie WordPress für HTML.
+function current_user_can() { return true; }
+function wp_unslash( $v ) { return $v; }
+function check_admin_referer() { return 1; }
+function get_plugins() { return $GLOBALS['wpuk_plugins'] ?? array(); }
+function self_admin_url( $pfad ) { return 'https://example.test/wp-admin/' . $pfad; }
+function wp_create_nonce( $aktion ) { return 'n-' . $aktion; }
+function wp_nonce_url( $url, $aktion ) { return htmlspecialchars( $url . '&_wpnonce=' . rawurlencode( wp_create_nonce( $aktion ) ) ); }
+function wp_safe_redirect( $url ) { throw new RuntimeException( $url ); }
